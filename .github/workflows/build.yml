@@ -19,3 +19,4 @@ jobs:
         with:
           name: apk
           path: SensitivityTunerAndroid/app/build/outputs/apk/debug/app-debug.apk
+      - run: cp index.html SensitivityTunerAndroid/app/src/main/assets/index.html
