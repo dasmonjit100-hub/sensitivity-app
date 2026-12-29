@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>সেনসিটিভিটি টিউনার</title>
+<meta name="claude:search" content="A Bengali sensitivity tuner for Free Fire practice. You report where your shots land and it adjusts the suggested values, which you enter in the game yourself.">
+<style>
+:root{--bg:#eef1ea;--card:#fff;--ink:#17231c;--mute:#526158;--hit:#b5361c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--card:#1c2721;--ink:#edf3ee;--mute:#a9b8ae;--hit:#ff8a68;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121a16;--card:#1c2721;--ink:#edf3ee;--mute:#a9b8ae;--hit:#ff8a68;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.6}
+main{max-width:28rem;margin:auto;padding:1.25rem}
+h1{font-size:1.6rem;margin:0}
+p{color:var(--mute)}
+dl{background:var(--card);padding:.5rem 1rem;border-radius:8px}
+dl div{display:flex;justify-content:space-between;padding:.35rem 0}
+dd{margin:0;font-weight:700;font-size:1.25rem;color:var(--hit);font-variant-numeric:tabular-nums}
+button{display:block;width:100%;margin:.5rem 0;padding:.8rem;font:inherit;background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:8px}
+button:focus-visible{outline:3px solid var(--hit)}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<main>
+<h1>সেনসিটিভিটি টিউনার</h1>
+<p>Training Ground-এ ২০টা শট মারুন, তারপর বলুন বেশিরভাগ গুলি কোথায় গেছে। নতুন মান গেমের Settings-এ নিজে বসান।</p>
+<dl id="list"></dl>
+<button data-d="-5">মাথার উপর দিয়ে গেছে</button>
+<button data-d="5">বুকে আটকে ছিল</button>
+<button data-d="0">ঠিক জায়গায় লেগেছে</button>
+<button id="reset">শুরুর মানে ফিরে যান</button>
+<p id="msg" role="status"></p>
+<h2>স্কোর খাতা</h2>
+<label for="hs">২০টার মধ্যে কয়টা হেডশট?</label>
+<input id="hs" type="number" inputmode="numeric" min="0" max="20" style="width:100%;box-sizing:border-box;padding:.8rem;font:inherit">
+<button id="save">স্কোর সেভ করুন</button>
+<p id="note" role="status"></p>
+<p id="best"></p>
+<ul id="log"></ul>
+</main>
+<script>
+const base={General:195,"Red Dot":175,"2x Scope":165,"4x Scope":155,Sniper:80,"Free Look":120};
+let v={...base};
+try{const s=JSON.parse(localStorage.getItem("sens"));if(s)v={...base,...s}}catch(e){}
+const bn=n=>n.toLocaleString("bn-BD");
+function show(m){
+  list.innerHTML=Object.entries(v).map(([k,n])=>`<div><dt>${k}</dt><dd>${bn(n)}</dd></div>`).join("");
+  msg.textContent=m||"";
+  try{localStorage.setItem("sens",JSON.stringify(v))}catch(e){}
+}
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{
+  const d=+b.dataset.d;
+  if(!d)return show("এই মানগুলোই রাখুন।");
+  for(const k of ["General","Red Dot","2x Scope","4x Scope"])v[k]=Math.max(0,Math.min(200,v[k]+d));
+  show("মান বদলেছে। গেমে বসিয়ে আবার ২০টা শট মারুন।");
+});
+reset.onclick=()=>{v={...base};show("শুরুর মানে ফেরানো হয়েছে।")};
+show();
+let logs=[];
+try{logs=JSON.parse(localStorage.getItem("logs"))||[]}catch(e){}
+const line=l=>`General ${bn(l.g)}, Red Dot ${bn(l.r)}: ${bn(l.h)}/২০`;
+function draw(){
+  log.innerHTML=logs.slice(-10).reverse().map(l=>`<li>${line(l)}</li>`).join("");
+  best.textContent=logs.length?"সেরা: "+line(logs.reduce((a,b)=>b.h>a.h?b:a)):"";
+}
+save.onclick=()=>{
+  const h=hs.value===""?NaN:Number(hs.value);
+  if(!Number.isInteger(h)||h<0||h>20){note.textContent="০ থেকে ২০-এর মধ্যে সংখ্যা লিখুন।";return}
+  logs.push({g:v.General,r:v["Red Dot"],h});
+  try{localStorage.setItem("logs",JSON.stringify(logs))}catch(e){}
+  hs.value="";note.textContent="সেভ হয়েছে।";draw();
+};
+draw();
+</script>
+</body>
+</html>
